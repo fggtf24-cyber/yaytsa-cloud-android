@@ -79,7 +79,19 @@ object Notifier {
         "everyone" -> "$name отметил(а) всех в посте"
         "mention" -> "Упоминание от $name"
         "mod" -> if (appId.isNotEmpty()) "Админ одобрил вашу программу" else "Админ отклонил вашу программу"
+        // Prime: оплатил сам — от «Яйца Cloud», подарили — от имени дарителя или админа
+        "premium" -> if (name == "Яйца Cloud") "Оплата прошла: Яйца Prime" else "$name подарил(а) вам Яйца Prime"
         else -> "Ответ от $name"
+    }
+
+    /** В тексте уведомления о Prime лежит код срока — показываем словами, как на сайте (PREM_TEXT). */
+    fun noteBody(type: String, text: String) = if (type != "premium") text else when (text) {
+        "month" -> "На месяц"
+        "year" -> "На год"
+        "y3" -> "На 3 года"
+        "sub" -> "Подписка на месяц"
+        "forever" -> "Навсегда"
+        else -> ""
     }
 
     fun noteHref(type: String, from: String, appId: String, commentId: String) = when (type) {
@@ -88,6 +100,7 @@ object Notifier {
         "everyone" -> "#post/$appId"
         "mention" -> if (commentId.isNotEmpty()) "#post/$appId/$commentId" else "#post/$appId"
         "mod" -> if (appId.isNotEmpty()) "#app/$appId" else "#publish"
+        "premium" -> "#account"
         else -> "#app/$appId/$commentId"
     }
 }
@@ -113,7 +126,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
                 val f = d.optJSONObject("fields") ?: continue
                 if (bool(f, "read") || time(f, "createdAt") <= since) continue
                 val type = str(f, "type"); val appId = str(f, "appId")
-                if (shown++ < 5) Notifier.show(ctx, d.getString("name"), Notifier.noteTitle(type, str(f, "fromName"), appId), str(f, "text"),
+                if (shown++ < 5) Notifier.show(ctx, d.getString("name"), Notifier.noteTitle(type, str(f, "fromName"), appId), Notifier.noteBody(type, str(f, "text")),
                     Notifier.noteHref(type, str(f, "from"), appId, str(f, "commentId")))
             }
             for (d in query(token, "chats", "members", "ARRAY_CONTAINS", uid)) {
