@@ -74,6 +74,8 @@ object Notifier {
 
     // То же, что noteTitle и noteHref в app.js сайта.
     fun noteTitle(type: String, name: String, appId: String) = when (type) {
+        "task" -> "$name добавил(а) задачу"
+        "tcomment" -> "$name прокомментировал(а) задачу"
         "like" -> "Лайк от $name"
         "follow" -> "$name подписался(-ась) на вас"
         "everyone" -> "$name отметил(а) всех в посте"
@@ -95,6 +97,11 @@ object Notifier {
     }
 
     fun noteHref(type: String, from: String, appId: String, commentId: String) = when (type) {
+        "task", "tcomment" -> {
+            val chat = if (from in appId.split('_')) "#dm/$from" else "#group/$appId"
+            val item = if (type == "task") "t" else "c"
+            "$chat/$item.$commentId"
+        }
         "follow" -> "#uid/$from"
         "treply" -> "#post/$appId/$commentId"
         "everyone" -> "#post/$appId"
